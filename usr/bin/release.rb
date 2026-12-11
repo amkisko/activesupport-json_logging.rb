@@ -28,6 +28,8 @@ end
 gemspec = Dir.glob("*.gemspec").fetch(0)
 gem_name = File.basename(gemspec, ".gemspec")
 
+ReleaseVersionCheck.reject_unreleased_items!
+
 execute_command("bundle install")
 execute_command("bundle exec appraisal install")
 execute_command("ruby usr/bin/license_audit.rb") if File.exist?("usr/bin/license_audit.rb")
@@ -54,7 +56,7 @@ version_content = File.read(VERSION_FILE)
 version = version_content.match(/VERSION\s*=\s*"([0-9.]+)"/)[1]
 gem_file = "#{gem_name}-#{version}.gem"
 
-ReleaseVersionCheck.require_changelog_version!(version: version)
+changelog_notes = ReleaseVersionCheck.require_changelog_notes!(version: version)
 ReleaseVersionCheck.warn_if_already_released(version: version, package_name: gem_name, registry: :rubygems)
 
 execute_command("gem build #{gemspec}")
@@ -66,7 +68,10 @@ unless ReleaseVersionCheck.confirmation_accepted?($stdin.gets)
   exit 1
 end
 
+notes_path = "tmp/github-release-notes.md"
+File.write(notes_path, changelog_notes)
+
 execute_command("gem push #{gem_file}")
 execute_command("git tag #{version}")
 execute_command("git push origin HEAD \"refs/tags/#{version}\"")
-execute_command("gh release create #{version} --generate-notes")
+execute_command("gh release create #{version} --title #{version} --notes-file #{notes_path}")

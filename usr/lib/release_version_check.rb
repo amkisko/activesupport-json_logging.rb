@@ -46,11 +46,65 @@ module ReleaseVersionCheck
     end
   end
 
+  # Fail when ## Unreleased still has notes. Publish only after prepare:
+  # move bullets under ## X.Y.Z and bump VERSION.
+  def reject_unreleased_items!(path: "CHANGELOG.md")
+    notes = unreleased_notes_for(path: path)
+    return if notes.nil?
+
+    abort "#{RED}release refuses to publish while #{path} still has Unreleased items; " \
+          "prepare the release first (move notes under ## X.Y.Z and bump VERSION)#{NC}"
+  end
+
+  def unreleased_notes_for(path: "CHANGELOG.md")
+    return nil unless File.file?(path)
+
+    section_notes_for(path: path) { |line| unreleased_heading?(line) }
+  end
+
+  def changelog_notes_for(version, path: "CHANGELOG.md")
+    return nil unless File.file?(path)
+
+    section_notes_for(path: path) { |line| changelog_line_has_version?(line, version) }
+  end
+
+  def require_changelog_notes!(version:, path: "CHANGELOG.md")
+    notes = changelog_notes_for(version, path: path)
+    return notes if notes
+
+    abort "#{RED}release requires #{path} notes under ## #{version} " \
+          "(non-empty body before the next ## heading)#{NC}"
+  end
+
+  def section_notes_for(path:)
+    body = []
+    collecting = false
+    File.foreach(path, encoding: "UTF-8") do |line|
+      if collecting
+        break if changelog_heading(line)
+
+        body << line
+      elsif yield(line)
+        collecting = true
+      end
+    end
+
+    body.shift while body.first&.strip&.empty?
+    body.pop while body.last&.strip&.empty?
+    body.join unless body.empty?
+  end
+
+  def unreleased_heading?(line)
+    rest = changelog_heading(line)
+    return false unless rest
+
+    rest.strip.match?(/\A(?:\[)?Unreleased(?:\])?\z/i)
+  end
+
   def changelog_includes_version?(version, path: "CHANGELOG.md")
     return false unless File.file?(path)
 
-    File.foreach(path) do |line|
-      next if line.match?(/Unreleased/i)
+    File.foreach(path, encoding: "UTF-8") do |line|
       return true if changelog_line_has_version?(line, version)
     end
     false
@@ -59,7 +113,7 @@ module ReleaseVersionCheck
   def changelog_line_has_version?(line, version)
     return false if line.match?(/Unreleased/i)
 
-    rest = line[/^\#\#\s+(.*)/, 1]
+    rest = changelog_heading(line)
     return false unless rest
 
     rest = rest.strip
@@ -69,6 +123,10 @@ module ReleaseVersionCheck
     else
       rest == version || rest.start_with?("#{version} ", "#{version}(")
     end
+  end
+
+  def changelog_heading(line)
+    line[/\A\#\#[ \t]+(.*)/, 1]
   end
 
   def existing_git_tags(version)

@@ -37,6 +37,54 @@ RSpec.describe ReleaseVersionCheck do
     end
   end
 
+  describe ".reject_unreleased_items!" do
+    it "passes when Unreleased is absent or empty", :aggregate_failures do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "CHANGELOG.md")
+        File.write(path, "# CHANGELOG\n## 1.3.3 (2026-11-10)\n- Done\n")
+        expect { described_class.reject_unreleased_items!(path: path) }.not_to raise_error
+
+        File.write(path, "# CHANGELOG\n## Unreleased\n\n## 1.3.3 (2026-11-10)\n- Done\n")
+        expect { described_class.reject_unreleased_items!(path: path) }.not_to raise_error
+      end
+    end
+
+    it "aborts when Unreleased still has notes" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "CHANGELOG.md")
+        File.write(path, <<~MD)
+          # CHANGELOG
+          ## Unreleased
+          - Add a feature
+          ## 1.3.3 (2026-11-10)
+          - Done
+        MD
+
+        expect { described_class.reject_unreleased_items!(path: path) }.to raise_error(SystemExit)
+      end
+    end
+  end
+
+  describe ".require_changelog_notes!" do
+    it "keeps indented release notes and stops at a tab-separated version heading" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "CHANGELOG.md")
+        File.write(path, "# CHANGELOG\n## [1.3.2]\n\n    install the gem\n\n##\t1.3.1\n- Older change\n")
+
+        expect(described_class.require_changelog_notes!(version: "1.3.2", path: path)).to eq("    install the gem\n")
+      end
+    end
+
+    it "aborts if the matching release section has no notes" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "CHANGELOG.md")
+        File.write(path, "## 1.3.2\n\n## 1.3.1\n- Older change\n")
+
+        expect { described_class.require_changelog_notes!(version: "1.3.2", path: path) }.to raise_error(SystemExit)
+      end
+    end
+  end
+
   describe ".require_changelog_version!" do
     it "aborts when the changelog file is missing" do
       expect {
