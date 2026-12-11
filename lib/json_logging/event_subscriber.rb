@@ -15,13 +15,21 @@ module JsonLogging
     end
 
     def emit(event)
+      destination = @io || resolve_logger
+      return if !@io && destination.respond_to?(:info?) && !destination.info?
+
+      max_line_bytes = if destination.is_a?(JsonLoggerExtension)
+        destination.max_line_bytes
+      else
+        JsonLogging.max_line_bytes
+      end
       line = begin
-        encode_event(event)
+        encode_event(event, max_line_bytes)
       rescue => error
-        encode_fallback(event, error)
+        encode_fallback(event, error, max_line_bytes)
       end
 
-      write_line(line)
+      @io ? destination.write(line) : destination.<<(line)
     rescue => error
       report_write_error(error)
       nil
@@ -29,7 +37,7 @@ module JsonLogging
 
     private
 
-    def encode_event(event)
+    def encode_event(event, max_line_bytes)
       payload = {
         "name" => Helpers.safe_string(event_field(event, :name)),
         "payload" => serialize_payload(event_field(event, :payload)),
@@ -40,10 +48,10 @@ module JsonLogging
       source_location = event_field(event, :source_location)
       payload["source_location"] = hash_or_empty(source_location) if source_location
 
-      LineEncoder.to_json_line(Sanitizer.sanitize_hash(payload))
+      LineEncoder.to_json_line(Sanitizer.sanitize_hash(payload), max_line_bytes: max_line_bytes)
     end
 
-    def encode_fallback(event, error)
+    def encode_fallback(event, error, max_line_bytes)
       event_name = begin
         Helpers.safe_string(event && event_field(event, :name))
       rescue
@@ -60,7 +68,8 @@ module JsonLogging
               "message" => Helpers.safe_string(error.message)
             }
           }
-        )
+        ),
+        max_line_bytes: max_line_bytes
       )
     end
 
@@ -116,18 +125,6 @@ module JsonLogging
 
     def hash_or_empty(value)
       value.is_a?(Hash) ? value : {}
-    end
-
-    def write_line(line)
-      if @io
-        @io.write(line)
-        return
-      end
-
-      logger = resolve_logger
-      return if logger.respond_to?(:info?) && !logger.info?
-
-      logger << line
     end
 
     def resolve_logger

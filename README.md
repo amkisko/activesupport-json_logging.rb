@@ -34,6 +34,7 @@ end
 - `JsonLogging.new(logger)` - Wraps any standard Logger object to provide JSON formatting (similar to `ActiveSupport::TaggedLogging.new`)
 - `JsonLogging.logger(*args)` - Convenience method that creates an `ActiveSupport::Logger` and wraps it
 - Safe JSON serialization that never raises from the formatter
+- Opt-in `JsonLogging.max_line_bytes` encode-after byte budget so platform line splits do not break JSON (RFC-0002)
 - `JsonLogging.with_context` to attach contextual fields per-thread
 - Message parsing for hashes, JSON strings, plain strings, and Exception objects
 - Native `tagged` method support - use it just like Rails' tagged logger
@@ -416,16 +417,18 @@ end
 
 ## API
 
-### JsonLogging.logger(*args, **kwargs)
+### JsonLogging.logger(*args, max_line_bytes: :inherit, **kwargs)
 
-Returns an `ActiveSupport::Logger` that has already been wrapped with JSON logging concern. Convenience method for creating a logger and wrapping it in one call.
+Returns an `ActiveSupport::Logger` that has already been wrapped with JSON logging concern. Convenience method for creating a logger and wrapping it in one call. Pass `max_line_bytes:` to set a per-logger encode-after byte budget (see [Line byte budget](#line-byte-budget-rfc-0002)).
 
 ```ruby
 logger = JsonLogging.logger($stdout)
 logger.info("message")
+
+logger = JsonLogging.logger($stdout, max_line_bytes: 9_500)
 ```
 
-### JsonLogging.new(logger)
+### JsonLogging.new(logger, max_line_bytes: :inherit)
 
 Wraps any standard Logger object to provide JSON formatting capabilities. Similar to `ActiveSupport::TaggedLogging.new`.
 
@@ -635,10 +638,34 @@ logger.reopen                       # Reopen the logger (if supported by logdev)
   - Maximum context hash size: 50 keys (additional keys are truncated; overflow keys that match sensitive patterns or `filter_parameters` still appear as `[FILTERED]`)
   - Maximum nesting depth: 10 levels (deeper structures return `{"error" => "max_depth_exceeded"}`)
   - Maximum backtrace lines: 20 lines per exception
+- **Line byte budget (opt-in)**: Field character limits are not a whole-line byte cap. See [Line byte budget](#line-byte-budget-rfc-0002).
 - **Single-line JSON**: Emits single-line JSON to avoid log injection via newlines
 - **Safe on encode errors**: Formatter and logger never raise; fallback to safe entries on serialization errors
 - **Sensitive key detection**: Falls back to pattern matching when Rails ParameterFilter isn't available
 - **Caller-owned context**: You decide what goes into context via `JsonLogging.with_context`; avoid sensitive data
+
+### Line byte budget (RFC-0002)
+
+Field sanitization limits individual strings by character count. Set a separate byte limit for the full JSON record when your log destination needs one. For example, Heroku documents that it splits dyno output over 10,000 bytes into separate records. [Heroku log line limits](https://devcenter.heroku.com/articles/limits#line-length)
+
+Enable an encode-after UTF-8 byte budget only where the sink needs it. Default is off.
+
+```ruby
+# Process default (inherits on loggers that do not override)
+JsonLogging.max_line_bytes = 9_500
+
+# Per logger
+logger = JsonLogging.logger($stdout, max_line_bytes: 9_500)
+
+# Raw IO that bypasses Logger#add (for example a custom writer)
+io = JsonLogging.line_capped($stdout, 9_500)
+```
+
+A byte limit must be an integer of at least 18 bytes. The budget counts UTF-8 bytes before the trailing newline. Oversized JSON records include `"truncated": true`. At the minimum limit the marker is the entire record.
+
+Pass `max_line_bytes: nil` when creating or wrapping a logger to disable the process default for that logger. The setting also applies when calling that logger's formatter or using it directly as an `EventSubscriber` destination. A subscriber backed by an IO object or a broadcast logger uses the process default when it encodes its output.
+
+The IO wrapper applies the limit to each complete line passed to `write` or `<<`. For oversized plain-text writes it keeps a UTF-8 prefix.
 
 ### Configuring sensitive parameter filtering
 
@@ -655,10 +682,10 @@ The gem will automatically filter these from all log entries, including context 
 
 ## Development
 
-Run release.rb script to prepare code for publishing, it has all the required checks and tests.
+Prepare the release before publish: move `CHANGELOG.md` Unreleased notes under a `## X.Y.Z (YYYY-MM-DD)` heading and bump `JsonLogging::VERSION`. `make release` / `usr/bin/release.rb` then runs the quality checks and publishes; it refuses to publish while Unreleased items remain.
 
 ```bash
-usr/bin/release.rb
+make release
 ```
 
 ### Development: Using from Local Repository

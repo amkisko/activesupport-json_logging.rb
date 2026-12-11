@@ -16,7 +16,7 @@
 
 ## Next
 
-Cut the next gem version only after Unreleased notes move under a dated version heading.
+Shipped in 1.4.0; publish with `make release` after the release commit.
 
 ## Source
 

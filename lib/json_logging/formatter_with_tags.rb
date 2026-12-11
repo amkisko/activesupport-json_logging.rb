@@ -25,7 +25,8 @@ module JsonLogging
         tags: current_tags,
         additional_context: JsonLogging.additional_context_for_payload,
         additional_context_sanitized: true,
-        sanitize_tags: false
+        sanitize_tags: false,
+        max_line_bytes: @logger.max_line_bytes
       )
     rescue => e
       build_fallback_output(severity, timestamp, msg, e)
@@ -99,7 +100,7 @@ module JsonLogging
           message: Sanitizer.sanitize_string(Helpers.safe_string(error.message))
         }
       }
-      LineEncoder.to_json_line(fallback_payload)
+      LineEncoder.to_json_line(fallback_payload, max_line_bytes: @logger.max_line_bytes)
     end
   end
 end

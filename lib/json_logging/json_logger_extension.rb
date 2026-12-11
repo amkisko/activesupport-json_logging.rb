@@ -17,6 +17,19 @@ module JsonLogging
       @formatter_with_tags = formatter_with_tags
     end
 
+    # Per-logger encode-after byte budget. Unset inherits JsonLogging.max_line_bytes.
+    # Explicit nil disables capping for this logger.
+    def max_line_bytes
+      return @max_line_bytes if instance_variable_defined?(:@max_line_bytes)
+
+      JsonLogging.max_line_bytes
+    end
+
+    def max_line_bytes=(value)
+      LineBudget.validate_limit!(value) unless value.nil?
+      @max_line_bytes = value
+    end
+
     def add(severity, message = nil, progname = nil, &block)
       return true if severity < level
 
@@ -30,7 +43,8 @@ module JsonLogging
         tags: formatter.current_tags,
         additional_context: JsonLogging.additional_context_for_payload,
         additional_context_sanitized: true,
-        sanitize_tags: false
+        sanitize_tags: false,
+        max_line_bytes: max_line_bytes
       )
       @logdev&.write(line)
       true
@@ -50,7 +64,8 @@ module JsonLogging
         formatter.tagged(*tags) { yield self }
       else
         # Return a new wrapped logger with tags applied (similar to TaggedLogging)
-        logger = JsonLogging.new(self)
+        inherit_budget = instance_variable_defined?(:@max_line_bytes) ? @max_line_bytes : :inherit
+        logger = JsonLogging.new(self, max_line_bytes: inherit_budget)
         # Extend formatter with LocalTagStorage to preserve current tags when creating nested loggers
         # This matches Rails' TaggedLogging behavior
         logger.formatter.extend(LocalTagStorage)
@@ -88,7 +103,7 @@ module JsonLogging
           message: Sanitizer.sanitize_string(Helpers.safe_string(error.message))
         }
       }
-      @logdev&.write(LineEncoder.to_json_line(fallback))
+      @logdev&.write(LineEncoder.to_json_line(fallback, max_line_bytes: max_line_bytes))
     end
 
     def tags_key

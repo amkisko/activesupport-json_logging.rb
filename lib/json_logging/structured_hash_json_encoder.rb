@@ -1,4 +1,5 @@
 require_relative "structured_hash_sanitizer"
+require_relative "line_budget"
 
 module JsonLogging
   module StructuredHashJsonEncoder
@@ -6,7 +7,7 @@ module JsonLogging
 
     module_function
 
-    def try_encode_line(hash, severity:, timestamp:, field_overrides: {})
+    def try_encode_line(hash, severity:, timestamp:, field_overrides: {}, max_line_bytes: JsonLogging.max_line_bytes)
       tree = prepared_tree(hash, field_overrides: field_overrides)
       return nil unless tree
 
@@ -14,17 +15,19 @@ module JsonLogging
         tree,
         severity: severity,
         timestamp: timestamp,
-        field_overrides: field_overrides
+        field_overrides: field_overrides,
+        max_line_bytes: max_line_bytes
       )
     end
 
-    def encode_line(hash, severity:, timestamp:, field_overrides: {})
+    def encode_line(hash, severity:, timestamp:, field_overrides: {}, max_line_bytes: JsonLogging.max_line_bytes)
       tree = encode_tree(hash, field_overrides: field_overrides)
       append_json_line(
         tree,
         severity: severity,
         timestamp: timestamp,
-        field_overrides: field_overrides
+        field_overrides: field_overrides,
+        max_line_bytes: max_line_bytes
       )
     end
 
@@ -62,15 +65,19 @@ module JsonLogging
       filter.filter(Sanitizer::StructuredHash.stringify(jsonable.tree))
     end
 
-    def append_json_line(tree, severity:, timestamp:, field_overrides:)
+    def append_json_line(tree, severity:, timestamp:, field_overrides:, max_line_bytes: JsonLogging.max_line_bytes)
       extras = field_overrides.merge("severity" => severity, "timestamp" => timestamp)
       # rubocop:disable Rails/Blank -- encoder path must not require ActiveSupport blank?
-      return "#{JSON.generate(extras)}\n" if tree.nil? || tree.empty?
+      line = if tree.nil? || tree.empty?
+        "#{JSON.generate(extras)}\n"
+      else
+        body = JSON.generate(tree)
+        extra_json = extras.map { |key, value| "#{JSON.generate(key.to_s)}:#{JSON.generate(value)}" }.join(",")
+        "#{body.chop},#{extra_json}}\n"
+      end
       # rubocop:enable Rails/Blank
 
-      body = JSON.generate(tree)
-      extra_json = extras.map { |key, value| "#{JSON.generate(key.to_s)}:#{JSON.generate(value)}" }.join(",")
-      "#{body.chop},#{extra_json}}\n"
+      LineBudget.cap_json_line(line, max_line_bytes: max_line_bytes)
     end
 
     def override_keys(field_overrides)

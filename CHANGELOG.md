@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 1.4.0 (2026-12-11)
+
+- Add an optional byte limit for JSON log lines, with a truncation marker on oversized records (RFC-0002)
+- Configure a process-wide or per-logger limit, or cap complete lines written directly to an IO destination
+
 ## 1.3.3 (2026-11-10)
 
 - Emit log lines with `JSON.generate` so boot and encode work under json 3, which removed `JSON.fast_generate`

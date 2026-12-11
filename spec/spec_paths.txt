@@ -11,6 +11,8 @@ spec/json_logging_fiber_isolation_spec.rb
 spec/json_logging_formatter_advanced_spec.rb
 spec/json_logging_formatter_spec.rb
 spec/json_logging_helpers_spec.rb
+spec/json_logging_line_budget_edges_spec.rb
+spec/json_logging_line_budget_spec.rb
 spec/json_logging_message_parser_advanced_spec.rb
 spec/json_logging_message_parser_spec.rb
 spec/json_logging_optimizations_spec.rb

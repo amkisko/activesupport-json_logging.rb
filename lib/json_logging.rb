@@ -8,6 +8,8 @@ require_relative "json_logging/helpers"
 require_relative "json_logging/sanitizer"
 require_relative "json_logging/message_parser"
 require_relative "json_logging/payload_builder"
+require_relative "json_logging/line_budget"
+require_relative "json_logging/line_capped_device"
 require_relative "json_logging/line_encoder"
 require_relative "json_logging/formatter"
 require_relative "json_logging/formatter_with_tags"
@@ -23,6 +25,7 @@ module JsonLogging
   @additional_context_warned = Set.new
   @additional_context_transformer = nil
   @isolation_level = :thread
+  @max_line_bytes = nil
 
   # Experimental: +:fiber+ isolates JsonLogging context, tags, and caches per Fiber.
   # Default +:thread+ keeps Rails IsolatedExecutionState / Thread.current behavior.
@@ -37,6 +40,17 @@ module JsonLogging
     end
 
     @isolation_level = normalized
+  end
+
+  # Opt-in UTF-8 byte budget for each JSON log line after encode (RFC-0002).
+  # nil disables capping. Platform example: 9_500 under Heroku Logplex's 10_000-byte split.
+  def self.max_line_bytes
+    @max_line_bytes
+  end
+
+  def self.max_line_bytes=(value)
+    LineBudget.validate_limit!(value) unless value.nil?
+    @max_line_bytes = value
   end
 
   def self.context_storage
@@ -154,20 +168,30 @@ module JsonLogging
   # Returns an `ActiveSupport::Logger` that has already been wrapped with JSON logging concern.
   #
   # @param *args Arguments passed to ActiveSupport::Logger.new
+  # @param max_line_bytes [Integer, nil] optional per-logger encode-after byte budget (RFC-0002)
   # @param **kwargs Keyword arguments passed to ActiveSupport::Logger.new
   # @return [Logger] A logger wrapped with JSON formatting and tagged logging support
   #
   # @example
   #   logger = JsonLogging.logger($stdout)
   #   logger.info("Stuff")  # Logs JSON formatted entry
-  def self.logger(*args, **kwargs)
-    new(ActiveSupport::Logger.new(*args, **kwargs))
+  def self.logger(*args, max_line_bytes: :inherit, **kwargs)
+    LineBudget.validate_limit!(max_line_bytes) unless max_line_bytes.nil? || max_line_bytes == :inherit
+
+    new(ActiveSupport::Logger.new(*args, **kwargs), max_line_bytes: max_line_bytes)
+  end
+
+  # Wraps an IO-like object so each complete line write is capped to max_line_bytes (RFC-0002).
+  def self.line_capped(io, max_line_bytes)
+    LineBudget.validate_limit!(max_line_bytes)
+    LineCappedDevice.new(io, max_line_bytes)
   end
 
   # Wraps any standard Logger object to provide JSON formatting capabilities.
   # Similar to ActiveSupport::TaggedLogging.new
   #
   # @param logger [Logger] Any standard Logger object (Logger, ActiveSupport::Logger, etc.)
+  # @param max_line_bytes [Integer, nil, :inherit] per-logger budget; :inherit uses JsonLogging.max_line_bytes
   # @return [Logger] A logger extended with JSON formatting and tagged logging support
   #
   # @example
@@ -178,13 +202,16 @@ module JsonLogging
   #   logger = JsonLogging.new(Logger.new(STDOUT))
   #   logger.tagged("BCX") { logger.info("Stuff") }  # Logs with tags
   #   logger.tagged("BCX").info("Stuff")  # Logs with tags (non-block form)
-  def self.new(logger)
+  def self.new(logger, max_line_bytes: :inherit)
     logger = prepare_logger_clone(logger)
     logger.extend(JsonLoggerExtension)
     formatter_with_tags = FormatterWithTags.new(logger)
     logger.instance_variable_set(:@formatter_with_tags, formatter_with_tags)
     # Custom formatters are not supported: JSON output requires FormatterWithTags.
     logger.formatter = formatter_with_tags
+    unless max_line_bytes == :inherit
+      logger.max_line_bytes = max_line_bytes
+    end
 
     logger
   end

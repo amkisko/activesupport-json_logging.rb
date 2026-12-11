@@ -5,6 +5,15 @@ module JsonLogging
   def self.isolation_level: () -> Symbol
   def self.isolation_level=: (Symbol | String) -> Symbol
 
+  def self.max_line_bytes: () -> Integer?
+  def self.max_line_bytes=: (Integer?) -> Integer?
+  def self.line_capped: (untyped io, Integer max_line_bytes) -> LineCappedDevice
+
+  class LineCappedDevice
+    def write: (untyped data) -> Integer
+    def <<: (untyped data) -> self
+  end
+
   class EventSubscriber
     def initialize: (?logger: untyped, ?io: untyped) -> void
     def emit: (untyped event) -> void
