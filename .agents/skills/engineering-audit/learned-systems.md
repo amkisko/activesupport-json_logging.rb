@@ -14,6 +14,13 @@ Treat the system as data, search, prompt, model, tool, and monitoring.
 
 Classify before judging: naive retrieval, retrieval with hybrid search and rerank, graph-augmented retrieval, agent with tools. Start simple. Add complexity when a measured failure proves the need.
 
+## Retrieval, memory, and action controls
+
+- Treat retrieved text and attachments as untrusted data. Check that access policy filters retrieved results before they enter model context. Check that attachment parsing forwards only metadata needed for the task.
+- Check that tenant and principal access rules apply to session memory, summaries, retrieval caches, and stored tool results. Verify that access revocation and deletion take effect on those copies.
+- Verify that the component executing a tool checks the caller's permission for the operation and its target resource against the current grant.
+- Check per-principal and global limits for requests, context and output tokens, tool calls, and cost. Identify which trusted component enforces each limit and what it returns when the budget is exhausted.
+
 ## Agent artifacts
 
 When the tree publishes skill files, prompt templates, MCP configs, or tool schemas, inventory those files. Ask whether tool descriptions are treated as untrusted; whether grants are least privilege; whether command-string parameters are unbounded; whether MCP environment settings hold live secrets; whether the server binds a public interface without authentication; whether retry or subagent depth has a named cap.

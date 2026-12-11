@@ -11,7 +11,7 @@ Evidence-first. List exact commands, queries, and URLs consulted. Never claim ad
 - no drive-by dependency hunts when the task is unrelated;
 - separate hot-path findings from dev-only lag;
 - label OSINT inference (stars, issue ratios, maintainer overlap) as heuristic with confidence;
-- findings for `docs/issues/` (this work) or `docs/dependencies/` (upstream defects): plain prose per docs conventions.
+- findings for `docs/issues/` (open graph-audit or disposition work), `docs/reviews/` (finished audit episode with no open implementation), or `docs/dependencies/` (evidenced upstream defects only): plain prose per docs conventions. Record procedure in `references/disposition-sweep.md`.
 
 ## Role
 
@@ -152,8 +152,9 @@ Apply every rule with tier in mind.
 - Why it matters: one concrete sentence
 - Kind of evidence: observed (command output, API response) vs inference (heuristic)
 - Sources: advisory id, registry URL, repo, issue link, or command run
-- Smallest fix: bump lock, tighten manifest floor, remove duplicate, add CI gate, pin with documented reason
-- Deeper fix: cluster consolidation, vendor/fork, replace package
+- Smallest fix: bump lock, tighten manifest floor, remove duplicate, absorb into stdlib or framework or installed transitive, add CI gate, pin with documented reason
+- Deeper fix: cluster consolidation, vendor/fork, replace package, narrow first-party after absorb gates
+- Disposition (Pass 4): keep, upgrade, remove, replace, absorb, or fitness-reassess per `references/disposition-sweep.md`
 - Security fields: trigger or advisory, assessment target, status, applicability, priority inputs, disposition, and required Next
 
 ## Ranking
@@ -191,6 +192,14 @@ Before recommending a new package, verify with recon:
 3. choose keep-with-exception, replace, remove, vendor or thin fork, or narrow first-party per `references/upgrade-impact.md` fitness reassessment;
 4. custom first-party code only after stop-before-add and `minimal-implementation` gates.
 
+## Pass 4 - Disposition sweep
+
+Goal: every in-scope direct runtime package (and hot-path transitive the tree reaches) has one primary disposition: `keep`, `upgrade`, `remove`, `replace`, `absorb`, or `fitness-reassess`. Procedure and report contract in `references/disposition-sweep.md`.
+
+Run Pass 4 on every requested full audit. Also run it when the person asks what should be upgraded, removed, replaced, or absorbed, even if earlier passes were partial; state which passes were skipped.
+
+When the person asks to record the audit, write the disposition list and the hardening-episode handoff under Next per the record contract in `references/disposition-sweep.md`.
+
 ## Automation expectations
 
 A mature repo should have most of:
@@ -204,7 +213,7 @@ Call out missing gates explicitly. Automation does not replace Pass 0 recon for 
 
 ## Relationship to dependency-issues
 
-During implementation work, keep unconfirmed signals under `docs/issues/`; record evidenced upstream defects under `docs/dependencies/` per the dependency-issues prayer. This audit pass is proactive graph review with recon; dependency-issues is reactive evidence from real tasks.
+During implementation work, keep unconfirmed signals and open disposition work under `docs/issues/`; use `docs/reviews/` for a finished audit episode with no open implementation; record evidenced upstream defects under `docs/dependencies/` per the dependency-issues prayer. This audit pass is proactive graph review with recon; dependency-issues is reactive evidence from real tasks.
 
 ## Ignore
 

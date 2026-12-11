@@ -110,5 +110,7 @@ ordinary bump review.
 - `upgrade-resource-compare.md` - base/head resource samples after impact;
 - `dependency-audit.md` - Pass 0 lists changelog as a recon source; this file
   makes the usage map mandatory on upgrade;
+- `disposition-sweep.md` - Pass 4 assigns upgrade, remove, replace, absorb, or
+  fitness-reassess before this impact pass runs on a chosen change;
 - `minimal-implementation` - YAGNI for may-adopt and for custom replacement;
 - `pressure-benchmarking` - escalate fitness failure here after measured stall.

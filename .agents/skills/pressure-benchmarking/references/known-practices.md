@@ -49,7 +49,9 @@ iterations, or spike as a substitute for a calibrated meter.
 - `delivery-budgets` - continuous absolute ship-path size and build-timing CI gates
 - dependency-audit upgrade resource compare - one-change base/head deltas
 - dependency-audit upgrade impact - changelog usage map and fitness reassessment after a measured dependency miss
+- dependency-audit disposition sweep - Pass 4 dispositions and record handoff into a hardening episode
 - engineering-audit resource and budget - utilization audit claims and candidate lists
+- hardening episode (`hardening-episode.md`) - work dispositions, engineering-audit read-only, cooker, record routing
 - this skill - calibrate, load ladder, ceiling ratchet, pressure cooker; escalate dependency fitness failures, do not decide custom replacements here
 
 ## Session failure mode to avoid

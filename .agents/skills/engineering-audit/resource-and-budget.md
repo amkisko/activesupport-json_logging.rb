@@ -12,7 +12,7 @@ Benchmark before claiming cheaper, smaller, or greener. Until RSS, heap, CPU tim
 
 ## Default budget
 
-Aim for the lowest numbers that still meet the product requirement. Large consumption is allowed when the requirement names it; document that budget and keep measuring against it. Offsets and kWh-per-GB stories do not substitute for a lower measured energy.
+Aim for the lowest numbers that still meet the product requirement. Large consumption is allowed when the requirement names it; document that budget and keep measuring against it. Offsets and kWh-per-GB stories do not substitute for a lower measured energy. Under `efficiency-priorities`, resource work sits after named hot-path performance budgets and before code-size reduction.
 
 ## Shared hardware
 
@@ -26,4 +26,4 @@ Industry starter numbers (page-weight defaults, store download ceilings, carbon-
 
 Partition-child disk growth and parallel-worker CPU are instances of this mode.
 
-Related: `delivery-budgets` requires continuous CI size and timing gates on the ship path; `dependency-policy` upgrade resource compare produces before/after deltas this mode can cite; `pressure-benchmarking` owns calibrate, load ladders, ceiling ratchet, and pressure-cooker optimize/prove episodes that consume this mode's prioritized candidates; `minimal-implementation` calibrates on real hardware. WSG 3.1 covers web performance and energy goals. SCI names a rate of energy, grid intensity, and embodied hardware per functional unit; this mode owns measured energy and, when the tree chooses hardware, embodied hardware. Grid intensity is ops and location. A library audit may stop at measured energy; a full SCI score is extra. ISO 25010 resource utilization and compatibility are related reading for other software as a resource, not house MUST.
+Related: `efficiency-priorities` sets authoring order; `delivery-budgets` requires continuous CI size and timing gates on the ship path; `dependency-policy` upgrade resource compare produces before/after deltas this mode can cite; `pressure-benchmarking` owns calibrate, load ladders, ceiling ratchet, and pressure-cooker optimize/prove episodes that consume this mode's prioritized candidates; `minimal-implementation` calibrates on real hardware. WSG 3.1 covers web performance and energy goals. SCI names a rate of energy, grid intensity, and embodied hardware per functional unit; this mode owns measured energy and, when the tree chooses hardware, embodied hardware. Grid intensity is ops and location. A library audit may stop at measured energy; a full SCI score is extra. ISO 25010 resource utilization and compatibility are related reading for other software as a resource, not house MUST.

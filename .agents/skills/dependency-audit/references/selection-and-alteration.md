@@ -23,7 +23,7 @@ Use with the dependency-audit skill when adding, changing, or removing packages.
 - tighten package manifest floors when security fixes require a minimum version; lockfiles protect this repo, manifests protect downstream consumers;
 - run the upgrade impact pass in `references/upgrade-impact.md` (changelog or release notes mapped to usage; must-adapt / may-adopt / do-not-adopt) before merge; tier scaling and classification live there;
 - on major upgrades, grep for adapters (HTTP mocks, test doubles, middleware, FFI shims) and run the full CI matrix;
-- delete redundant packages when a transitive or cluster dependency subsumes them; wrap remaining vendor exceptions at trust boundaries with project error types, not raw vendor exceptions in user-facing paths;
+- delete redundant packages when a transitive or cluster dependency subsumes them; when a full audit or an upgrade/remove/replace/absorb request runs, complete the disposition sweep in `references/disposition-sweep.md` before acting; wrap remaining vendor exceptions at trust boundaries with project error types, not raw vendor exceptions in user-facing paths;
 - run the upgrade resource compare in `references/upgrade-resource-compare.md` on isolated base and head checkouts before calling a resolved graph or runtime-pin change done; automated and human upgrades use the same series;
 - when measured load or a named requirement shows the package no longer fits, run fitness reassessment in `references/upgrade-impact.md` before replace, remove, or custom code;
 - list exact commands and observed results in validation output; never claim a clean audit without running it.
